@@ -1,0 +1,196 @@
+00 { 218-Byte Prgm }
+01▸LBL "LIRP"
+02 MVAR "VAL"
+03 MVAR "CCRR"
+04▸LBL 09              // ── Menu loop ──
+05 VARMENU "LIRP"
+06 STOP
+07 CF 00
+
+    ┌──────────────────────────────────────────────┐
+    │  PARSE COLUMN SPECIFICATION                  │
+    └──────────────────────────────────────────────┘
+
+08 RCL "CCRR"
+09 STO 00              // R00 ← CC.RR
+10 IP
+11 STO 02              // R02 ← Cx (lookup column)
+12 RCL 00
+13 FP
+14 1ᴇ2
+15 ×
+16 .5
+17 +
+18 IP
+19 STO 03              // R03 ← Cy (result column)
+20 RCL "VAL"
+21 STO 01              // R01 ← V (lookup value)
+
+    ┌──────────────────────────────────────────────┐
+    │  INITIALIZE: ROW 1 OF LOOKUP COLUMN          │
+    └──────────────────────────────────────────────┘
+
+22 WRAP
+23 1
+24 RCL 02
+25 STOIJ               // Index → (Row 1, Col Cx)
+26 RCLEL
+27 STO 04              // R04 ← x_prev
+
+    ┌──────────────────────────────────────────────┐
+    │  CHECK IF BELOW TABLE RANGE                  │
+    └──────────────────────────────────────────────┘
+
+28 RCL 01
+29 RCL 04
+30 X>Y?                // First element > V?
+31 GTO 04              // → below range
+
+    ┌──────────────────────────────────────────────┐
+    │  MAIN SCAN LOOP                              │
+    └──────────────────────────────────────────────┘
+
+32▸LBL 00
+33 I+
+34 RCLIJ
+35 X<>Y
+36 1
+37 X=Y?                // Wrapped back to row 1?
+38 GTO 05              // → above range
+
+39 RCLEL
+40 STO 05              // R05 ← x_curr
+
+41 RCL 01
+42 RCL 05
+43 X>Y?                // x_curr > V?
+44 GTO 01              // → bracket found
+
+45 X=Y?                // Exact match?
+46 GTO 06
+
+47 RCL 05
+48 STO 04              // x_prev ← x_curr
+49 GTO 00
+
+    ┌──────────────────────────────────────────────┐
+    │  BRACKET FOUND: GATHER VALUES                │
+    └──────────────────────────────────────────────┘
+
+50▸LBL 01
+51 RCL 05
+52 STO 08              // R08 ← x_high
+53 RCL 04
+54 STO 07              // R07 ← x_low
+
+55 RCLIJ
+56 X<>Y
+57 STO 11              // R11 ← I_high
+58 RCL 11
+59 RCL 03
+60 STOIJ               // Index → (I_high, Cy)
+61 RCLEL
+62 STO 10              // R10 ← y_high
+
+63 I-
+64 RCLEL
+65 STO 09              // R09 ← y_low
+
+    ┌──────────────────────────────────────────────┐
+    │  INTERPOLATION                               │
+    │                                              │
+    │         (V - x_low)(y_high - y_low)          │
+    │  y = ─────────────────────────────── + y_low │
+    │            x_high - x_low                    │
+    └──────────────────────────────────────────────┘
+
+66▸LBL 02
+67 RCL 01
+68 RCL- 07             // V - x_low
+69 RCL 10
+70 RCL- 09             // y_high - y_low
+71 ×
+72 RCL 08
+73 RCL- 07             // x_high - x_low
+74 ÷
+75 RCL+ 09             // + y_low
+
+    ┌──────────────────────────────────────────────┐
+    │  DISPLAY RESULT                              │
+    └──────────────────────────────────────────────┘
+
+76▸LBL 08
+77 STO 06              // R06 ← result
+78 FS? 00
+79 GTO 07              // → extrap warning
+80 VIEW 06
+81 GTO 09              // → back to menu
+
+82▸LBL 07
+83 "**EXTRAP**"
+84 AVIEW
+85 PSE
+86 VIEW 06
+87 GTO 09              // → back to menu
+
+    ┌──────────────────────────────────────────────┐
+    │  BELOW RANGE                                 │
+    └──────────────────────────────────────────────┘
+
+88▸LBL 04
+89 SF 00
+90 RCL 04
+91 STO 07
+92 I+
+93 RCLEL
+94 STO 08
+95 1
+96 RCL 03
+97 STOIJ
+98 RCLEL
+99 STO 09
+100 I+
+101 RCLEL
+102 STO 10
+103 GTO 02
+
+    ┌──────────────────────────────────────────────┐
+    │  ABOVE RANGE                                 │
+    └──────────────────────────────────────────────┘
+
+104▸LBL 05
+105 SF 00
+106 I-
+107 RCLEL
+108 STO 08
+109 I-
+110 RCLEL
+111 STO 07
+112 RCLIJ
+113 X<>Y
+114 STO 11
+115 RCL 11
+116 RCL 03
+117 STOIJ
+118 RCLEL
+119 STO 09
+120 I+
+121 RCLEL
+122 STO 10
+123 GTO 02
+
+    ┌──────────────────────────────────────────────┐
+    │  EXACT MATCH                                 │
+    └──────────────────────────────────────────────┘
+
+124▸LBL 06
+125 RCLIJ
+126 X<>Y
+127 STO 11
+128 RCL 11
+129 RCL 03
+130 STOIJ
+131 RCLEL
+132 GTO 08              // → display result
+
+133 .END.
